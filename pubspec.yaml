@@ -1,7 +1,7 @@
 name: gerenciador_financeiro
-description: A sample command-line application.
+description: Meu Gerenciador Financeiro — aplicação CLI em Dart (Desafio 3 - Trilha Mobile / Mais Robotic).
 version: 1.0.0
-# repository: https://github.com/my_org/my_repo
+repository: https://github.com/silveiragabriel2345-creator/desafio-3-app-financeiro
 
 environment:
   sdk: ^3.14.1
