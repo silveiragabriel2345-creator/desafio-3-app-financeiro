@@ -1,3 +1,2 @@
-int calculate() {
-  return 6 * 7;
-}
+export 'gerenciador.dart';
+export 'movimentacao.dart';
