@@ -1,27 +1,39 @@
 import 'movimentacao.dart';
 
 class GerenciadorFinanceiro {
-  // Lista em memória; será utilizada na implementação do dia 2.
-  // ignore: unused_field
   final List<Movimentacao> _movimentacoes = [];
+  int _proximoId = 1;
 
-  void cadastrar() {
-    // Lógica de cadastro será implementada no dia 2.
+  Movimentacao cadastrar({
+    required String descricao,
+    required double valor,
+    required TipoMovimentacao tipo,
+    required String categoria,
+  }) {
+    final movimentacao = Movimentacao(
+      id: _proximoId++,
+      descricao: descricao.trim(),
+      valor: valor,
+      tipo: tipo,
+      categoria: categoria.trim(),
+    );
+    _movimentacoes.add(movimentacao);
+    return movimentacao;
   }
 
   void listar() {
-    // Lógica de listagem será implementada no dia 2.
+    // Será implementado no próximo passo.
   }
 
   void filtrar() {
-    // Lógica de filtragem será implementada no dia 2.
+    // Será implementado no próximo passo.
   }
 
   void remover() {
-    // Lógica de remoção será implementada no dia 2.
+    // Será implementado no próximo passo.
   }
 
   void resumo() {
-    // Lógica de resumo financeiro será implementada no dia 2.
+    // Será implementado no próximo passo.
   }
 }
