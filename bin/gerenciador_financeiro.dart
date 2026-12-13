@@ -27,6 +27,24 @@ TipoMovimentacao? _converterTipo(String entrada) {
   }
 }
 
+void _exibirMovimentacoes(
+  List<Movimentacao> movimentacoes, {
+  String mensagemVazia = 'Nenhuma movimentação cadastrada.',
+}) {
+  if (movimentacoes.isEmpty) {
+    print(mensagemVazia);
+    return;
+  }
+
+  for (final m in movimentacoes) {
+    final tipo = m.tipo.name.toUpperCase().padRight(7);
+    print(
+      '#${m.id} | $tipo | ${_formatarValor(m.valor)} | '
+      '${m.categoria} | ${m.descricao}',
+    );
+  }
+}
+
 void _cadastrarMovimentacao(GerenciadorFinanceiro gerenciador) {
   print('\n--- Cadastrar Movimentação ---');
   final descricao = _lerLinha('Descrição: ');
@@ -61,6 +79,76 @@ void _cadastrarMovimentacao(GerenciadorFinanceiro gerenciador) {
   );
 }
 
+void _listarMovimentacoes(GerenciadorFinanceiro gerenciador) {
+  print('\n--- Lista de Movimentações ---');
+  _exibirMovimentacoes(gerenciador.listar());
+}
+
+void _filtrarMovimentacoes(GerenciadorFinanceiro gerenciador) {
+  print('\n--- Filtrar Movimentações ---');
+  print('1 - Filtrar por tipo (receita/despesa)');
+  print('2 - Filtrar por categoria');
+
+  final opcao = _lerLinha('Escolha o filtro: ');
+
+  switch (opcao) {
+    case '1':
+      final tipoTexto = _lerLinha('Informe o tipo (receita/despesa): ');
+      final tipo = _converterTipo(tipoTexto);
+      if (tipo == null) {
+        print('Tipo inválido. Informe "receita" ou "despesa".');
+        return;
+      }
+      print('\n--- Movimentações do tipo ${tipo.name} ---');
+      _exibirMovimentacoes(
+        gerenciador.filtrarPorTipo(tipo),
+        mensagemVazia: 'Nenhuma movimentação encontrada para o tipo "${tipo.name}".',
+      );
+    case '2':
+      final categoria = _lerLinha('Informe a categoria: ');
+      print('\n--- Movimentações da categoria "$categoria" ---');
+      _exibirMovimentacoes(
+        gerenciador.filtrarPorCategoria(categoria),
+        mensagemVazia:
+            'Nenhuma movimentação encontrada para a categoria "$categoria".',
+      );
+    default:
+      print('Opção de filtro inválida.');
+  }
+}
+
+void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
+  print('\n--- Remover Movimentação ---');
+  final movimentacoes = gerenciador.listar();
+  if (movimentacoes.isEmpty) {
+    print('Nenhuma movimentação cadastrada para remover.');
+    return;
+  }
+
+  _exibirMovimentacoes(movimentacoes);
+  final idTexto = _lerLinha('Informe o ID da movimentação a remover: ');
+  final id = int.tryParse(idTexto);
+  if (id == null) {
+    print('ID inválido.');
+    return;
+  }
+
+  final removida = gerenciador.remover(id);
+  if (removida == null) {
+    print('Nenhuma movimentação encontrada com o ID #$id.');
+    return;
+  }
+
+  print(
+    'Movimentação #${removida.id} (${removida.descricao}) removida com sucesso!',
+  );
+  print(
+    'Totais atualizados — Receitas: ${_formatarValor(gerenciador.totalReceitas)} | '
+    'Despesas: ${_formatarValor(gerenciador.totalDespesas)} | '
+    'Saldo: ${_formatarValor(gerenciador.saldo)}',
+  );
+}
+
 void main(List<String> arguments) {
   final gerenciador = GerenciadorFinanceiro();
 
@@ -88,14 +176,11 @@ void main(List<String> arguments) {
         case '1':
           _cadastrarMovimentacao(gerenciador);
         case '2':
-          gerenciador.listar();
-          print('Em breve');
+          _listarMovimentacoes(gerenciador);
         case '3':
-          gerenciador.filtrar();
-          print('Em breve');
+          _filtrarMovimentacoes(gerenciador);
         case '4':
-          gerenciador.remover();
-          print('Em breve');
+          _removerMovimentacao(gerenciador);
         case '5':
           gerenciador.resumo();
           print('Em breve');
