@@ -14,18 +14,72 @@ String _lerLinha(String prompt) {
   return entrada.trim();
 }
 
-String _formatarValor(double valor) => 'R\$ ${valor.toStringAsFixed(2)}';
+String _lerTextoObrigatorio(String prompt, String nomeCampo) {
+  final texto = _lerLinha(prompt);
+  if (texto.isEmpty) {
+    throw FormatException('$nomeCampo não pode ser vazia.');
+  }
+  return texto;
+}
 
-TipoMovimentacao? _converterTipo(String entrada) {
-  switch (entrada.trim().toLowerCase()) {
+double _lerValorPositivo(String prompt) {
+  final entrada = _lerLinha(prompt);
+  final normalizado = entrada.replaceAll(',', '.');
+
+  final double valor;
+  try {
+    valor = double.parse(normalizado);
+  } on FormatException {
+    throw const FormatException(
+      'Valor inválido. Informe apenas números (ex.: 10,50 ou 10.50).',
+    );
+  }
+
+  if (!valor.isFinite || valor <= 0) {
+    throw const FormatException(
+      'O valor deve ser um número positivo e finito.',
+    );
+  }
+
+  return valor;
+}
+
+TipoMovimentacao _lerTipo(String prompt) {
+  final entrada = _lerLinha(prompt).toLowerCase();
+  switch (entrada) {
     case 'receita':
       return TipoMovimentacao.receita;
     case 'despesa':
       return TipoMovimentacao.despesa;
     default:
-      return null;
+      throw const FormatException(
+        'Tipo inválido. Informe "receita" ou "despesa".',
+      );
   }
 }
+
+int _lerIdPositivo(String prompt) {
+  final entrada = _lerLinha(prompt);
+
+  final int id;
+  try {
+    id = int.parse(entrada);
+  } on FormatException {
+    throw const FormatException(
+      'ID inválido. Informe um número inteiro positivo.',
+    );
+  }
+
+  if (id <= 0) {
+    throw const FormatException(
+      'ID inválido. Informe um número inteiro positivo.',
+    );
+  }
+
+  return id;
+}
+
+String _formatarValor(double valor) => 'R\$ ${valor.toStringAsFixed(2)}';
 
 void _exibirMovimentacoes(
   List<Movimentacao> movimentacoes, {
@@ -47,36 +101,29 @@ void _exibirMovimentacoes(
 
 void _cadastrarMovimentacao(GerenciadorFinanceiro gerenciador) {
   print('\n--- Cadastrar Movimentação ---');
-  final descricao = _lerLinha('Descrição: ');
+  try {
+    final descricao = _lerTextoObrigatorio('Descrição: ', 'A descrição');
+    final valor = _lerValorPositivo('Valor (ex.: 150,50): ');
+    final tipo = _lerTipo('Tipo (receita/despesa): ');
+    final categoria = _lerTextoObrigatorio('Categoria: ', 'A categoria');
 
-  final valorTexto = _lerLinha('Valor (ex.: 150,50): ').replaceAll(',', '.');
-  final valor = double.tryParse(valorTexto);
-  if (valor == null) {
-    print('Valor inválido. Cadastro cancelado.');
-    return;
+    final movimentacao = gerenciador.cadastrar(
+      descricao: descricao,
+      valor: valor,
+      tipo: tipo,
+      categoria: categoria,
+    );
+
+    print(
+      'Movimentação #${movimentacao.id} cadastrada com sucesso: '
+      '${movimentacao.descricao} (${movimentacao.tipo.name}) - '
+      '${_formatarValor(movimentacao.valor)} [${movimentacao.categoria}]',
+    );
+  } on FormatException catch (e) {
+    print('Erro: ${e.message} Cadastro cancelado.');
+  } on ArgumentError catch (e) {
+    print('Erro: ${e.message} Cadastro cancelado.');
   }
-
-  final tipoTexto = _lerLinha('Tipo (receita/despesa): ');
-  final tipo = _converterTipo(tipoTexto);
-  if (tipo == null) {
-    print('Tipo inválido. Informe "receita" ou "despesa". Cadastro cancelado.');
-    return;
-  }
-
-  final categoria = _lerLinha('Categoria: ');
-
-  final movimentacao = gerenciador.cadastrar(
-    descricao: descricao,
-    valor: valor,
-    tipo: tipo,
-    categoria: categoria,
-  );
-
-  print(
-    'Movimentação #${movimentacao.id} cadastrada com sucesso: '
-    '${movimentacao.descricao} (${movimentacao.tipo.name}) - '
-    '${_formatarValor(movimentacao.valor)} [${movimentacao.categoria}]',
-  );
 }
 
 void _listarMovimentacoes(GerenciadorFinanceiro gerenciador) {
@@ -89,31 +136,36 @@ void _filtrarMovimentacoes(GerenciadorFinanceiro gerenciador) {
   print('1 - Filtrar por tipo (receita/despesa)');
   print('2 - Filtrar por categoria');
 
-  final opcao = _lerLinha('Escolha o filtro: ');
+  try {
+    final opcao = _lerLinha('Escolha o filtro: ');
 
-  switch (opcao) {
-    case '1':
-      final tipoTexto = _lerLinha('Informe o tipo (receita/despesa): ');
-      final tipo = _converterTipo(tipoTexto);
-      if (tipo == null) {
-        print('Tipo inválido. Informe "receita" ou "despesa".');
-        return;
-      }
-      print('\n--- Movimentações do tipo ${tipo.name} ---');
-      _exibirMovimentacoes(
-        gerenciador.filtrarPorTipo(tipo),
-        mensagemVazia: 'Nenhuma movimentação encontrada para o tipo "${tipo.name}".',
-      );
-    case '2':
-      final categoria = _lerLinha('Informe a categoria: ');
-      print('\n--- Movimentações da categoria "$categoria" ---');
-      _exibirMovimentacoes(
-        gerenciador.filtrarPorCategoria(categoria),
-        mensagemVazia:
-            'Nenhuma movimentação encontrada para a categoria "$categoria".',
-      );
-    default:
-      print('Opção de filtro inválida.');
+    switch (opcao) {
+      case '1':
+        final tipo = _lerTipo('Informe o tipo (receita/despesa): ');
+        print('\n--- Movimentações do tipo ${tipo.name} ---');
+        _exibirMovimentacoes(
+          gerenciador.filtrarPorTipo(tipo),
+          mensagemVazia:
+              'Nenhuma movimentação encontrada para o tipo "${tipo.name}".',
+        );
+      case '2':
+        final categoria = _lerTextoObrigatorio(
+          'Informe a categoria: ',
+          'A categoria',
+        );
+        print('\n--- Movimentações da categoria "$categoria" ---');
+        _exibirMovimentacoes(
+          gerenciador.filtrarPorCategoria(categoria),
+          mensagemVazia:
+              'Nenhuma movimentação encontrada para a categoria "$categoria".',
+        );
+      default:
+        print('Opção de filtro inválida.');
+    }
+  } on FormatException catch (e) {
+    print('Erro: ${e.message}');
+  } on ArgumentError catch (e) {
+    print('Erro: ${e.message}');
   }
 }
 
@@ -126,27 +178,28 @@ void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
   }
 
   _exibirMovimentacoes(movimentacoes);
-  final idTexto = _lerLinha('Informe o ID da movimentação a remover: ');
-  final id = int.tryParse(idTexto);
-  if (id == null) {
-    print('ID inválido.');
-    return;
-  }
 
-  final removida = gerenciador.remover(id);
-  if (removida == null) {
-    print('Nenhuma movimentação encontrada com o ID #$id.');
-    return;
-  }
+  try {
+    final id = _lerIdPositivo('Informe o ID da movimentação a remover: ');
+    final removida = gerenciador.remover(id);
 
-  print(
-    'Movimentação #${removida.id} (${removida.descricao}) removida com sucesso!',
-  );
-  print(
-    'Totais atualizados — Receitas: ${_formatarValor(gerenciador.totalReceitas)} | '
-    'Despesas: ${_formatarValor(gerenciador.totalDespesas)} | '
-    'Saldo: ${_formatarValor(gerenciador.saldo)}',
-  );
+    print(
+      'Movimentação #${removida.id} (${removida.descricao}) '
+      'removida com sucesso!',
+    );
+    print(
+      'Totais atualizados — '
+      'Receitas: ${_formatarValor(gerenciador.totalReceitas)} | '
+      'Despesas: ${_formatarValor(gerenciador.totalDespesas)} | '
+      'Saldo: ${_formatarValor(gerenciador.saldo)}',
+    );
+  } on FormatException catch (e) {
+    print('Erro: ${e.message}');
+  } on ArgumentError catch (e) {
+    print('Erro: ${e.message}');
+  } on StateError catch (e) {
+    print('Erro: ${e.message}');
+  }
 }
 
 Future<void> _exibirResumo(GerenciadorFinanceiro gerenciador) async {

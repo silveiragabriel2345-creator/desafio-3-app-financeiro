@@ -34,12 +34,26 @@ class GerenciadorFinanceiro {
     required TipoMovimentacao tipo,
     required String categoria,
   }) {
+    final descricaoLimpa = descricao.trim();
+    if (descricaoLimpa.isEmpty) {
+      throw ArgumentError('A descrição não pode ser vazia.');
+    }
+
+    if (!valor.isFinite || valor <= 0) {
+      throw ArgumentError('O valor deve ser numérico, positivo e finito.');
+    }
+
+    final categoriaLimpa = categoria.trim();
+    if (categoriaLimpa.isEmpty) {
+      throw ArgumentError('A categoria não pode ser vazia.');
+    }
+
     final movimentacao = Movimentacao(
       id: _proximoId++,
-      descricao: descricao.trim(),
+      descricao: descricaoLimpa,
       valor: valor,
       tipo: tipo,
-      categoria: categoria.trim(),
+      categoria: categoriaLimpa,
     );
     _movimentacoes.add(movimentacao);
     return movimentacao;
@@ -52,15 +66,23 @@ class GerenciadorFinanceiro {
 
   List<Movimentacao> filtrarPorCategoria(String categoria) {
     final alvo = categoria.trim().toLowerCase();
+    if (alvo.isEmpty) {
+      throw ArgumentError('A categoria para filtro não pode ser vazia.');
+    }
     return _movimentacoes
         .where((m) => m.categoria.trim().toLowerCase() == alvo)
         .toList();
   }
 
-  Movimentacao? remover(int id) {
+  Movimentacao remover(int id) {
+    if (id <= 0) {
+      throw ArgumentError(
+        'O identificador deve ser um número inteiro positivo.',
+      );
+    }
     final indice = _movimentacoes.indexWhere((m) => m.id == id);
     if (indice == -1) {
-      return null;
+      throw StateError('Nenhuma movimentação encontrada com o ID #$id.');
     }
     return _movimentacoes.removeAt(indice);
   }
