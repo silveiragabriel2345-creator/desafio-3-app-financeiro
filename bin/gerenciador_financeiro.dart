@@ -3,8 +3,12 @@ import 'dart:io';
 import 'package:gerenciador_financeiro/gerenciador.dart';
 import 'package:gerenciador_financeiro/movimentacao.dart';
 
+/// Exceção interna disparada quando `stdin.readLineSync()` retorna `null` (EOF),
+/// permitindo encerrar o programa de forma limpa sem loop infinito.
 class _EntradaEncerradaException implements Exception {}
 
+/// Exibe [prompt] no terminal, lê uma linha da entrada padrão e remove espaços
+/// nas pontas. Dispara [_EntradaEncerradaException] se a entrada terminar.
 String _lerLinha(String prompt) {
   stdout.write(prompt);
   final entrada = stdin.readLineSync();
@@ -14,6 +18,7 @@ String _lerLinha(String prompt) {
   return entrada.trim();
 }
 
+/// Lê um campo textual obrigatório e rejeita entradas vazias.
 String _lerTextoObrigatorio(String prompt, String nomeCampo) {
   final texto = _lerLinha(prompt);
   if (texto.isEmpty) {
@@ -22,8 +27,10 @@ String _lerTextoObrigatorio(String prompt, String nomeCampo) {
   return texto;
 }
 
+/// Lê e valida um valor monetário positivo e finito, aceitando vírgula ou ponto.
 double _lerValorPositivo(String prompt) {
   final entrada = _lerLinha(prompt);
+  // Normaliza vírgula decimal para ponto antes da conversão numérica.
   final normalizado = entrada.replaceAll(',', '.');
 
   final double valor;
@@ -44,6 +51,7 @@ double _lerValorPositivo(String prompt) {
   return valor;
 }
 
+/// Converte o texto digitado (sem diferenciar caixa) para [TipoMovimentacao].
 TipoMovimentacao _lerTipo(String prompt) {
   final entrada = _lerLinha(prompt).toLowerCase();
   switch (entrada) {
@@ -58,6 +66,7 @@ TipoMovimentacao _lerTipo(String prompt) {
   }
 }
 
+/// Lê e valida um identificador numérico inteiro e positivo.
 int _lerIdPositivo(String prompt) {
   final entrada = _lerLinha(prompt);
 
@@ -79,8 +88,10 @@ int _lerIdPositivo(String prompt) {
   return id;
 }
 
+/// Formata valores numéricos em reais (R$) com exatamente duas casas decimais.
 String _formatarValor(double valor) => 'R\$ ${valor.toStringAsFixed(2)}';
 
+/// Imprime uma lista de movimentações com seus respectivos identificadores.
 void _exibirMovimentacoes(
   List<Movimentacao> movimentacoes, {
   String mensagemVazia = 'Nenhuma movimentação cadastrada.',
@@ -99,6 +110,7 @@ void _exibirMovimentacoes(
   }
 }
 
+/// Fluxo interativo de cadastro de uma nova movimentação financeira.
 void _cadastrarMovimentacao(GerenciadorFinanceiro gerenciador) {
   print('\n--- Cadastrar Movimentação ---');
   try {
@@ -126,11 +138,13 @@ void _cadastrarMovimentacao(GerenciadorFinanceiro gerenciador) {
   }
 }
 
+/// Fluxo de exibição de todas as movimentações cadastradas.
 void _listarMovimentacoes(GerenciadorFinanceiro gerenciador) {
   print('\n--- Lista de Movimentações ---');
   _exibirMovimentacoes(gerenciador.listar());
 }
 
+/// Fluxo interativo de filtragem por tipo ou por categoria.
 void _filtrarMovimentacoes(GerenciadorFinanceiro gerenciador) {
   print('\n--- Filtrar Movimentações ---');
   print('1 - Filtrar por tipo (receita/despesa)');
@@ -169,6 +183,7 @@ void _filtrarMovimentacoes(GerenciadorFinanceiro gerenciador) {
   }
 }
 
+/// Fluxo interativo de remoção por ID com exibição dos totais atualizados.
 void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
   print('\n--- Remover Movimentação ---');
   final movimentacoes = gerenciador.listar();
@@ -202,6 +217,8 @@ void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
   }
 }
 
+/// Exibe a mensagem de carregamento, aguarda o cálculo assíncrono do resumo
+/// e imprime totais, saldo e gastos agrupados por categoria.
 Future<void> _exibirResumo(GerenciadorFinanceiro gerenciador) async {
   print('\nCarregando resumo financeiro...');
   final dados = await gerenciador.resumo();
@@ -221,6 +238,7 @@ Future<void> _exibirResumo(GerenciadorFinanceiro gerenciador) async {
   }
 }
 
+/// Ponto de entrada da aplicação CLI "Meu Gerenciador Financeiro".
 Future<void> main(List<String> arguments) async {
   final gerenciador = GerenciadorFinanceiro();
 
@@ -231,6 +249,7 @@ Future<void> main(List<String> arguments) async {
 
   var executando = true;
 
+  // Loop principal do menu; encerra ao escolher "0" ou quando a entrada acabar.
   try {
     while (executando) {
       print('');
