@@ -149,6 +149,24 @@ void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
   );
 }
 
+void _exibirResumo(GerenciadorFinanceiro gerenciador) {
+  final dados = gerenciador.resumo();
+
+  print('\n--- Resumo Financeiro ---');
+  print('Total de receitas: ${_formatarValor(dados.totalReceitas)}');
+  print('Total de despesas: ${_formatarValor(dados.totalDespesas)}');
+  print('Saldo atual:       ${_formatarValor(dados.saldo)}');
+  print('');
+  print('Gastos por categoria:');
+  if (dados.gastosPorCategoria.isEmpty) {
+    print('  Nenhuma despesa registrada.');
+  } else {
+    dados.gastosPorCategoria.forEach((categoria, total) {
+      print('  - $categoria: ${_formatarValor(total)}');
+    });
+  }
+}
+
 void main(List<String> arguments) {
   final gerenciador = GerenciadorFinanceiro();
 
@@ -182,8 +200,7 @@ void main(List<String> arguments) {
         case '4':
           _removerMovimentacao(gerenciador);
         case '5':
-          gerenciador.resumo();
-          print('Em breve');
+          _exibirResumo(gerenciador);
         case '0':
           print('Saindo do Meu Gerenciador Financeiro. Até logo!');
           executando = false;

@@ -1,5 +1,19 @@
 import 'movimentacao.dart';
 
+class ResumoFinanceiro {
+  final double totalReceitas;
+  final double totalDespesas;
+  final double saldo;
+  final Map<String, double> gastosPorCategoria;
+
+  const ResumoFinanceiro({
+    required this.totalReceitas,
+    required this.totalDespesas,
+    required this.saldo,
+    required this.gastosPorCategoria,
+  });
+}
+
 class GerenciadorFinanceiro {
   final List<Movimentacao> _movimentacoes = [];
   int _proximoId = 1;
@@ -51,7 +65,32 @@ class GerenciadorFinanceiro {
     return _movimentacoes.removeAt(indice);
   }
 
-  void resumo() {
-    // Será implementado no próximo passo.
+  Map<String, double> calcularGastosPorCategoria() {
+    final nomesExibicao = <String, String>{};
+    final acumulador = <String, double>{};
+
+    for (final m in _movimentacoes) {
+      if (m.tipo != TipoMovimentacao.despesa) {
+        continue;
+      }
+      final limpa = m.categoria.trim();
+      final chave = limpa.toLowerCase();
+      nomesExibicao.putIfAbsent(chave, () => limpa);
+      acumulador[chave] = (acumulador[chave] ?? 0.0) + m.valor;
+    }
+
+    return {
+      for (final entry in acumulador.entries)
+        nomesExibicao[entry.key]!: entry.value,
+    };
+  }
+
+  ResumoFinanceiro resumo() {
+    return ResumoFinanceiro(
+      totalReceitas: totalReceitas,
+      totalDespesas: totalDespesas,
+      saldo: saldo,
+      gastosPorCategoria: Map.unmodifiable(calcularGastosPorCategoria()),
+    );
   }
 }
