@@ -85,7 +85,10 @@ class GerenciadorFinanceiro {
     };
   }
 
-  ResumoFinanceiro resumo() {
+  Future<ResumoFinanceiro> resumo({
+    Duration atraso = const Duration(seconds: 1),
+  }) async {
+    await Future<void>.delayed(atraso);
     return ResumoFinanceiro(
       totalReceitas: totalReceitas,
       totalDespesas: totalDespesas,

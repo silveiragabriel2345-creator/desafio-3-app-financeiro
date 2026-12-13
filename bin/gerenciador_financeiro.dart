@@ -149,8 +149,9 @@ void _removerMovimentacao(GerenciadorFinanceiro gerenciador) {
   );
 }
 
-void _exibirResumo(GerenciadorFinanceiro gerenciador) {
-  final dados = gerenciador.resumo();
+Future<void> _exibirResumo(GerenciadorFinanceiro gerenciador) async {
+  print('\nCarregando resumo financeiro...');
+  final dados = await gerenciador.resumo();
 
   print('\n--- Resumo Financeiro ---');
   print('Total de receitas: ${_formatarValor(dados.totalReceitas)}');
@@ -167,7 +168,7 @@ void _exibirResumo(GerenciadorFinanceiro gerenciador) {
   }
 }
 
-void main(List<String> arguments) {
+Future<void> main(List<String> arguments) async {
   final gerenciador = GerenciadorFinanceiro();
 
   print('==========================================');
@@ -200,7 +201,7 @@ void main(List<String> arguments) {
         case '4':
           _removerMovimentacao(gerenciador);
         case '5':
-          _exibirResumo(gerenciador);
+          await _exibirResumo(gerenciador);
         case '0':
           print('Saindo do Meu Gerenciador Financeiro. Até logo!');
           executando = false;
